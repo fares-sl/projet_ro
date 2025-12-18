@@ -1,0 +1,153 @@
+\documentclass[12pt]{article}
+\usepackage[utf-8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{geometry}
+\geometry{margin=1in}
+
+\begin{document}
+
+\section*{Problème de couverture exacte d'une surface par des formes non chevauchantes}
+
+\subsection*{Description du problème}
+
+Le problème consiste à couvrir une surface rectangulaire de dimensions données à l'aide d'un ensemble de formes rectangulaires disponibles en quantités limitées. Les formes doivent être placées à l'intérieur de la surface sans chevauchement et sans dépasser ses limites.
+
+L'objectif principal est de maximiser la surface totale couverte. Une couverture exacte à 100\% signifie que toutes les cellules de la surface sont couvertes par exactement une forme.
+
+\subsection*{Modélisation mathématique}
+
+\subsubsection*{Paramètres}
+
+\begin{itemize}
+    \item $W, H$ : dimensions (largeur et hauteur) de la surface à couvrir
+    \item $i \in F$ : ensemble des formes disponibles
+    \item $w_i, h_i$ : dimensions (largeur et hauteur) de la forme $i$
+    \item $q_i$ : quantité disponible de la forme $i$
+    \item Surface discrétisée en grille de cellules unitaires $(x, y)$ où $0 \le x < W$ et $0 \le y < H$
+\end{itemize}
+
+\subsubsection*{Variables de décision}
+
+\[
+x_{i,x,y} = \begin{cases}
+1 & \text{si la forme } i \text{ est placée en position } (x, y) \\
+0 & \text{sinon}
+\end{cases}
+\]
+
+où :
+\begin{itemize}
+    \item $i \in F$ : indice de la forme
+    \item $(x, y)$ : position du coin inférieur gauche du placement
+    \item $x \in [0, W - w_i]$ et $y \in [0, H - h_i]$ (pour que la forme reste dans la surface)
+\end{itemize}
+
+\subsubsection*{Fonction objectif}
+
+\[
+\text{Maximiser} \quad \sum_{i \in F} \sum_{x,y} w_i \cdot h_i \cdot x_{i,x,y}
+\]
+
+ou de manière équivalente (minimiser le nombre de formes utilisées) :
+
+\[
+\text{Minimiser} \quad \sum_{i \in F} \sum_{x,y} x_{i,x,y}
+\]
+
+La première formulation maximise la surface couverte, la deuxième minimise le nombre de formes.
+
+\subsubsection*{Contraintes}
+
+\paragraph{Contrainte 1 : Limite de quantité}
+
+Pour chaque forme $i$, le nombre total de placements ne peut pas dépasser la quantité disponible :
+
+\[
+\sum_{x,y} x_{i,x,y} \le q_i \quad \forall i \in F
+\]
+
+\paragraph{Contrainte 2 : Non-chevauchement (Couverture exacte)}
+
+Chaque cellule de la surface doit être couverte par exactement une forme. Pour chaque cellule $(u, v)$ où $0 \le u < W$ et $0 \le v < H$ :
+
+\[
+\sum_{\substack{i \in F, x, y \\ (u,v) \in \text{zone}(i,x,y)}} x_{i,x,y} = 1 \quad \forall (u,v)
+\]
+
+où $\text{zone}(i,x,y)$ désigne l'ensemble des cellules couvertes par la forme $i$ placée à position $(x, y)$, c'est-à-dire :
+
+\[
+\text{zone}(i,x,y) = \{(u,v) : x \le u < x + w_i \text{ et } y \le v < y + h_i\}
+\]
+
+Cette contrainte garantit que :
+\begin{enumerate}
+    \item Aucune cellule n'est découverte
+    \item Aucune cellule n'est couverte par plusieurs formes (non-chevauchement)
+\end{enumerate}
+
+\paragraph{Contrainte 3 : Domaine des variables}
+
+\[
+x_{i,x,y} \in \{0, 1\} \quad \forall i, x, y
+\]
+
+\subsection*{Modélisation dans le code Python}
+
+Le modèle mathématique précédent est implémenté en Python/Gurobi selon la structure suivante :
+
+\textbf{Étape 1 : Génération des placements possibles}
+
+Pour chaque forme et chaque orientation, on énumère toutes les positions possibles où la forme peut être placée sans dépasser les limites de la surface.
+
+\textbf{Étape 2 : Création des variables Gurobi}
+
+Pour chaque placement possible, on crée une variable binaire qui vaut 1 si ce placement est sélectionné, 0 sinon. Chaque variable représente $x_{i,x,y}$ pour un placement spécifique.
+
+\textbf{Étape 3 : Fonction objectif}
+
+On minimise le nombre total de formes placées. Cela correspond à minimiser $\sum_{i,x,y} x_{i,x,y}$.
+
+\textbf{Étape 4 : Contraintes de couverture exacte}
+
+Pour chaque cellule de la surface, on ajoute une contrainte qui exige que la somme des variables de placement qui couvrent cette cellule soit égale à 1. Cela garantit que chaque cellule est couverte par exactement une forme.
+
+\textbf{Étape 5 : Contraintes de quantité}
+
+Pour chaque type de forme $i$, on ajoute une contrainte qui limite le nombre total de placements de cette forme à sa quantité disponible $q_i$.
+
+\textbf{Étape 6 : Résolution}
+
+On utilise le solveur Gurobi avec un délai d'attente de 300 secondes pour résoudre le problème PLNE. Gurobi utilise l'algorithme branch-and-cut pour explorer l'espace des solutions et trouver l'optimum global.
+
+\subsection*{Type de modèle}
+
+Ce modèle est un problème de programmation linéaire en nombres entiers (PLNE) ou Integer Linear Programming (ILP) avec :
+
+\begin{itemize}
+    \item Variables : Binaires (0 ou 1)
+    \item Objectif : Linéaire en les variables
+    \item Contraintes : Linéaires en les variables
+    \item Complexité : NP-difficile (exponentielle en nombre de formes et taille de la surface)
+\end{itemize}
+
+Le solveur Gurobi utilise l'algorithme branch-and-cut pour trouver la solution optimale ou une bonne approximation dans le temps imparti.
+
+\subsection*{Résumé de l'implémentation}
+
+La structure générale de l'implémentation en Python est la suivante :
+
+\begin{enumerate}
+    \item Créer un environnement Gurobi et initialiser un modèle
+    \item Énumérer tous les placements possibles pour toutes les formes
+    \item Créer une variable binaire pour chaque placement
+    \item Définir la fonction objectif : minimiser le nombre de formes
+    \item Pour chaque cellule, ajouter une contrainte d'égalité à 1
+    \item Pour chaque forme, ajouter une contrainte de limite de quantité
+    \item Appeler la méthode optimize() pour résoudre le modèle
+    \item Extraire les variables dont la valeur est 1 pour obtenir la solution
+\end{enumerate}
+
+\end{document}
