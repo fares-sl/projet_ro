@@ -1,0 +1,64 @@
+<div class="container container-large glass">
+    <div class="dashboard-header">
+        <h1 id="welcome-msg">Welcome</h1>
+        <div class="user-badge" id="user-priv">User</div>
+    </div>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-label">System Time</span>
+            <span class="stat-value" id="system-time">--:--</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Access Level</span>
+            <span class="stat-value" id="access-level">--</span>
+        </div>
+    </div>
+
+    <div id="admin-section" style="display:none;">
+        <div class="flag-container">
+            <h3>Secret Flag</h3>
+            <div class="flag-box" id="flag-box">...</div>
+        </div>
+    </div>
+
+    <div class="settings-section">
+        <h3>Security Settings</h3>
+        <p class="section-desc">Keep your account secure by updating your password regularly.</p>
+        <form action="/api/password" method="POST" class="password-form">
+            <div class="input-group">
+                <input type="password" name="password" placeholder="New Password" required minlength="4">
+                <button type="submit" class="btn btn-primary">Update Password</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="settings-section" style="margin-top: 1rem; border-color: rgba(239, 68, 68, 0.3);">
+        <h3>Danger Zone</h3>
+        <p class="section-desc">Once you delete your account, there is no going back. Please be certain.</p>
+        <form action="/api/delete_account" method="POST">
+            <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete your account? This action cannot be undone.')">Delete Account</button>
+        </form>
+    </div>
+
+    <button onclick="location.href='/logout'" class="btn btn-secondary" style="margin-top: 2rem;">Logout</button>
+</div>
+
+<script>
+    fetch('/api/me')
+        .then(r => {
+            if (r.status === 401) window.location.href = '/login';
+            return r.json();
+        })
+        .then(data => {
+            document.getElementById('welcome-msg').innerText = 'Welcome, ' + data.username;
+            document.getElementById('user-priv').innerText = data.privilege;
+            document.getElementById('system-time').innerText = data.time;
+            document.getElementById('access-level').innerText = data.privilege.toUpperCase();
+            
+            if (data.privilege === 'admin') {
+                document.getElementById('admin-section').style.display = 'block';
+                document.getElementById('flag-box').innerText = data.flag;
+            }
+        });
+</script>
